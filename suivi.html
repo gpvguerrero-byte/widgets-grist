@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SEC MAIL — Suivi des demandes</title>
-<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
 <style>
 :root{
   --bleu:#1F3A5F; --bleu-clair:#E8EEF5; --bleu-txt:#17406B;
@@ -113,7 +113,8 @@ tbody tr.on{background:var(--bleu-clair)}
 <div class="entete">
   <span class="t">Suivi des demandes</span>
   <span class="n" id="compte"></span>
-  <span style="font-size:11px;color:#7E9BBD;margin-left:12px">suivi v10</span>
+  <span style="font-size:11px;color:#7E9BBD;margin-left:12px">suivi v12</span>
+  <span style="font-size:11px;color:#FFD27A;margin-left:12px" id="temoin">témoin : en attente…</span>
 </div>
 
 <div class="alerte" id="alerte"></div>
@@ -637,9 +638,27 @@ function majLignes(recs){
 }
 
 // ---------------------------------------------------------------- démarrage
+// --- témoin de diagnostic (temporaire) --------------------------------
+let nbAppels = 0;
+function temoin(txt){
+  const t = document.getElementById("temoin");
+  if (t) t.textContent = "témoin : " + txt;
+}
+window.addEventListener("error", e => {
+  temoin("erreur JS — " + (e.message || "?"));
+});
+if (typeof grist === "undefined"){
+  temoin("grist absent — l'API ne s'est pas chargée");
+} else {
+  temoin("grist présent, abonnement posé");
+}
+// ----------------------------------------------------------------------
+
 grist.onRecords(recs => {
+  nbAppels++;
   recuDesDonnees = true;
   dernieres = recs || [];
+  temoin("appel " + nbAppels + " — " + dernieres.length + " ligne(s) reçue(s)");
   majLignes(dernieres);
 }, { includeColumns: "all", keepEncoded: true });
 
@@ -652,6 +671,7 @@ grist.ready({ requiredAccess: "full" });
 
 setTimeout(() => {
   if (!recuDesDonnees){
+    temoin("aucun appel de Grist après 6 s");
     alerte("Aucune donnée reçue de Grist. Vérifiez, dans le panneau de droite : "
       + "la source de données (table « Récapitulatif de la demande ») et le niveau "
       + "d'accès, qui doit être « Accès complet au document ».");
